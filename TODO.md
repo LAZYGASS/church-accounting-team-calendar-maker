@@ -1,5 +1,8 @@
 # 작업 목록
 
+- [x] R8-05 | 웹 폴더의 협업 문서를 상세 문서 폴더로 정리 | `web/협업_가이드.md` → `docs/협업_가이드.md` | 증거: 이동 전후 내용 일치 및 경로 확인
+- [x] R8-06 | 실제 폴더 구조와 배치 기준 기록 | `docs/folder-structure.md`, `README.md` | 증거: 추적 파일 목록·문서 경로 대조
+
 - [x] R8-04 | 전역·프로젝트 커밋·push 기본 규칙 기록 및 이번 작업 반영 | AGENTS.md, GitHub | 증거: 전역·저장소 규칙 기록, 원격 커밋·필수 문서 SHA·Description·church Topic 일치 확인
 
 - [x] R8-01 | 문서·자료·보조 스크립트 분류 | docs/, assets/, outputs/, scripts/ | 증거: 18개 이동, 원본 및 기존 결과물 5개 SHA-256 일치

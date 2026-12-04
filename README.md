@@ -46,15 +46,18 @@ https://lazygass.github.io/church-accounting-team-calendar-maker/
 
 ## 폴더 구성
 
+전체 구조와 새 파일을 둘 위치는 [폴더 구조 안내](./docs/folder-structure.md)를 참고하세요.
+
 | 경로 | 용도 |
 | --- | --- |
 | `web/` | 웹 앱 및 GitHub Pages 배포 대상 |
 | `ppt_template_generator.py` | PPT 생성 실행 파일 |
-| `docs/` | 사용·배포 가이드, 요구사항, 변경 이력, 학습 자료 |
+| `docs/` | 사용·배포·협업 가이드, 요구사항, 변경 이력, 학습 자료 |
 | `assets/` | 원본 PPT 및 참고 이미지 |
 | `outputs/` | 기존에 보관한 생성 PPT |
 | `outputs/generated/` | 새로 생성되는 로컬 PPT (Git 제외) |
 | `scripts/` | 날짜 확인 및 디버깅 보조 스크립트 |
+| `tests/` | 자동 회귀 테스트 |
 
 ## Python 실행
 
