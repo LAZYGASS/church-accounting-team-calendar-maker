@@ -6,7 +6,7 @@ Python PPT 생성기는 `ppt_template_generator.py`입니다.
 ## 현재 일정 기준
 
 - 집행일: 2026년 5월까지 두 번째·네 번째 화요일, 2026년 6월부터 두 번째·네 번째 토요일(기존 시범 운영 규칙). 달력 행이 아닌 요일 등장 순서입니다.
-- 결재일: 화요일 집행은 4·3일 전 금·토요일, 토요일 집행은 8·7일 전 금·토요일. 마감은 전 주 토요일 24:00(일요일 00:00)입니다. 월을 넘는 결재일은 해당 월 날짜 목록에서 제외하는 기존 동작을 유지합니다.
+- 결재일: 화요일 집행은 4·3일 전 금·토요일, 토요일 집행은 8·7일 전 금·토요일. 마감은 전 주 토요일 24:00(일요일 00:00)입니다. 월을 넘는 결재일은 해당 월 날짜 목록에서 제외하는 기존 동작을 유지합니다(1일이 토요일인 달은 1일 한 칸만 결재일로 표시). 공휴일은 반영하지 않습니다.
 - 운영위원회: 마지막 일요일에서 7일 전. 단, 2026년 3·4월은 기존 예외에 따라 마지막 일요일입니다.
 - 2026년 1월: 집행 13·27일, 결재 9·10·23·24일, 운영위원회 18일.
 
@@ -17,10 +17,11 @@ Python PPT 생성기는 `ppt_template_generator.py`입니다.
 ```sh
 node --test tests/calendar.test.cjs
 python -B tests/test_python_schedule.py
+python -B tests/test_ppt_calendar.py
 ```
 
-두 테스트는 추가 패키지 없이 2000~2100년 날짜 규칙을 검증합니다.
-PPT 파일 생성에는 기존 의존성인 `python-pptx`가 필요합니다.
+앞의 두 테스트는 추가 패키지 없이 2000~2100년 날짜 규칙을 검증합니다(웹 테스트는 결재일 표시도 확인).
+마지막 테스트와 PPT 파일 생성에는 기존 의존성인 `python-pptx`가 필요합니다.
 
 # 🗓️ 재정집행일정 캘린더
 
@@ -56,7 +57,7 @@ https://lazygass.github.io/church-accounting-team-calendar-maker/
 | `assets/` | 원본 PPT 및 참고 이미지 |
 | `outputs/` | 기존에 보관한 생성 PPT |
 | `outputs/generated/` | 새로 생성되는 로컬 PPT (Git 제외) |
-| `scripts/` | 날짜 확인 및 디버깅 보조 스크립트 |
+| `scripts/` | 날짜 확인 보조 스크립트 |
 | `tests/` | 자동 회귀 테스트 |
 
 ## Python 실행
@@ -64,14 +65,14 @@ https://lazygass.github.io/church-accounting-team-calendar-maker/
 프로젝트 루트에서 실행합니다. 상세 안내: [Windows 가이드](./docs/WINDOWS_GUIDE.md).
 
 ```powershell
-python ppt_template_generator.py
+python ppt_template_generator.py        # 올해
+python ppt_template_generator.py 2027   # 연도 지정
 python scripts/test_schedule.py
 python scripts/test_dates.py
 ```
 
 새 PPT는 실행 위치와 관계없이 프로젝트의 `outputs/generated/`에 저장됩니다.
 `save(filename)`을 직접 호출하는 경우에는 지정한 경로를 그대로 사용합니다.
-`scripts/PPT.py`는 기존 서식 추출 참고 코드이며, 실행하려면 `Presentation` import와 실제 입력 파일 경로 설정이 필요합니다.
 
 ## 작업 규칙
 

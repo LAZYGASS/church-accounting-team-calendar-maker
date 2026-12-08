@@ -72,3 +72,14 @@ test('CDN 로드 실패 시 안내하고 버튼을 복구한다', async () => {
     assert.match(status.textContent, /인터넷 연결/);
     assert.equal(button.disabled, false);
 });
+
+test('1일이 토요일인 달은 토요일 한 칸에 결재일을 표시한다', () => {
+    const context = loadCalendar();
+    for (const [year, month] of [[2026, 8], [2027, 5], [2028, 1]]) {
+        const html = context.generateCalendar(year, month);
+        const cells = html.split('<td>').filter(cell => cell.includes('event-box approval'));
+        assert.equal(cells.length, 2, `${year}-${month}`);
+        assert.match(cells[0], />1<\/span><div class="event-box approval single">결재일/);
+        assert.doesNotMatch(cells[1], /single/);
+    }
+});

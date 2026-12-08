@@ -1,7 +1,7 @@
 """
 재정집행일정 PPT 자동화 템플릿
 - 원본 PPT의 디자인 서식을 추출하여 자동 생성
-- 규정: 둘째주/넷째주 화요일 예산지급
+- 규정: 둘째·넷째 화요일 예산지급 (2026년 6월부터 토요일)
 - 결재일: 지급 전주 금요일/토요일
 - 운영위원회의: 마지막주 전주 일요일
 """
@@ -13,8 +13,9 @@ from pptx.dml.color import RGBColor
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import nsdecls
 from pptx.oxml import parse_xml
+import argparse
 import calendar
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 
@@ -166,7 +167,7 @@ class BudgetCalendarTemplate:
         execution_positions, approval_positions = self._add_calendar_table(slide, year, month, approval_days, execution_days, committee_day)
 
         # 4. 범례 추가 (집행일, 결재일 날짜 밑에 배치)
-        self._add_legend(slide, approval_days, execution_days, execution_positions, approval_positions)
+        self._add_legend(slide, year, month, approval_days, execution_positions, approval_positions)
         
         return slide
     
@@ -213,7 +214,7 @@ class BudgetCalendarTemplate:
         # 텍스트
         textbox = slide.shapes.add_textbox(
             Inches(7.49), Inches(0.39),
-            Inches(2.73), Inches(0.40)
+            Inches(2.51), Inches(0.40)  # 슬라이드 오른쪽 끝(10in)을 넘지 않는 너비
         )
         text_frame = textbox.text_frame
         text_frame.text = f"예산집행캘린더\n{str(year)[-2:]}.{month:02d}"
@@ -422,7 +423,7 @@ class BudgetCalendarTemplate:
         add_border('lnT')  # 위
         add_border('lnB')  # 아래
     
-    def _add_legend(self, slide, approval_days, execution_days, execution_positions, approval_positions):
+    def _add_legend(self, slide, year, month, approval_days, execution_positions, approval_positions):
         """범례 추가 - 집행일, 결재일 날짜 밑에 배치"""
 
         col_width = self.TABLE_WIDTH / 7  # 7개 열
@@ -477,9 +478,14 @@ class BudgetCalendarTemplate:
                 run.font.bold = True
 
                 # 예산집행일 옆에 설명 텍스트 추가
-                desc_left = box_left + box_width + Inches(0.05)
-                desc_top = box_top
+                # 목요일 이후 칸(토요일 집행)은 오른쪽에 두면 슬라이드를 벗어나므로 웹처럼 왼쪽에 둔다.
+                note_on_left = col_idx > 2
                 desc_width = Inches(4.0)
+                if note_on_left:
+                    desc_left = box_left - Inches(0.05) - desc_width
+                else:
+                    desc_left = box_left + box_width + Inches(0.05)
+                desc_top = box_top
                 desc_height = box_height
 
                 desc_textbox = slide.shapes.add_textbox(
@@ -487,11 +493,12 @@ class BudgetCalendarTemplate:
                     desc_width, desc_height
                 )
                 desc_frame = desc_textbox.text_frame
-                desc_frame.text = "<-전 주 토요일 자정까지 결재 난 건에 한해"
+                note = "전 주 토요일 자정까지 결재 난 건에 한해"
+                desc_frame.text = f"{note}->" if note_on_left else f"<-{note}"
                 desc_frame.vertical_anchor = 1  # 중앙 정렬
 
                 desc_para = desc_frame.paragraphs[0]
-                desc_para.alignment = PP_ALIGN.LEFT
+                desc_para.alignment = PP_ALIGN.RIGHT if note_on_left else PP_ALIGN.LEFT
                 desc_run = desc_para.runs[0]
                 desc_run.font.name = self.FONT_BODY
                 desc_run.font.size = Pt(14)  # 운영위원회와 같은 크기
@@ -501,22 +508,20 @@ class BudgetCalendarTemplate:
         # 각 결재일 아래에 "결재일" 박스 추가 (금토 2칸에 걸침)
         if approval_positions:
             for row_idx, col_idx, day in approval_positions:
-                # 금요일부터 토요일까지 2칸에 걸치도록 배치
-                # calendar 데이터와 표 헤더가 불일치: calendar[Mon,Tue,Wed,Thu,Fri,Sat,Sun] vs 헤더[Sun,Mon,Tue,Wed,Thu,Fri,Sat]
-                # 토요일 데이터(col_idx=5)는 헤더상 Fri 위치에 있으므로, Fri-Sat 박스를 그리려면 col_idx부터 시작
-                friday_col_idx = col_idx  # 현재 위치(헤더상 Fri)부터 시작
-                cell_left_friday = self.TABLE_LEFT + (col_width * friday_col_idx)
+                # col_idx는 토요일 칸이다. 금요일도 결재일이면 두 칸,
+                # 1일이 토요일이라 금요일이 지난달이면 토요일 한 칸만 쓴다.
+                span = 2 if day - 1 in approval_days else 1
 
                 # 셀의 Y 위치 계산
                 cell_top = self.TABLE_TOP + Inches(0.508) + (Inches(0.821) * (row_idx - 1))
                 cell_bottom = cell_top + Inches(0.821)
 
-                # 박스 크기 (2칸 너비)
-                box_width = col_width * 2
+                # 박스 크기
+                box_width = col_width * span
                 box_height = Inches(0.35)
 
-                # 박스를 금요일부터 토요일 2칸에 걸쳐 배치
-                box_left = cell_left_friday
+                # 토요일 칸에서 끝나도록 배치
+                box_left = self.TABLE_LEFT + col_width * (col_idx - span + 1)
                 box_top = cell_bottom - Inches(0.40)  # 살짝 내림
 
                 # 결재일 박스 (둥근 모서리) - 텍스트 포함
@@ -548,16 +553,21 @@ class BudgetCalendarTemplate:
                 run.font.color.rgb = self.COLOR_WHITE
                 run.font.bold = True
         
-        # 운영위원회의 주석
+        # 하단 주석: 웹과 같은 월별 문구. 6주짜리 달의 날짜를 가리지 않게 표 바로 아래에 둔다.
+        weeks = len(calendar.Calendar(firstweekday=calendar.SUNDAY).monthdayscalendar(year, month))
         footer = slide.shapes.add_textbox(
-            Inches(0.64), Inches(6.80),
-            Inches(8.0), Inches(0.34)
+            Inches(0.64), self.TABLE_TOP + Inches(0.508) + Inches(0.821) * weeks,
+            Inches(8.0), Inches(0.45)
         )
-        footer.text = "* 운영위원회의: 마지막주 전주 일요일"
-        run = footer.text_frame.paragraphs[0].runs[0]
-        run.font.name = self.FONT_BODY
-        run.font.size = Pt(12)
-        run.font.color.rgb = RGBColor(100, 100, 100)
+        weekday = '토요일' if self.uses_saturday_rule(year, month) else '화요일'
+        committee_rule = '이번 달 마지막 일요일' if year == 2026 and month in (3, 4) else '마지막 일요일의 7일 전'
+        footer.text_frame.text = (f"* 예산집행일: 둘째·넷째 {weekday} (전 주 토요일 24:00까지 결재 완료)\n"
+                                  f"* 운영위원회의: {committee_rule}")
+        for paragraph in footer.text_frame.paragraphs:
+            run = paragraph.runs[0]
+            run.font.name = self.FONT_BODY
+            run.font.size = Pt(10)
+            run.font.color.rgb = RGBColor(100, 100, 100)
     
     def _format_legend_text(self, textbox, color):
         """범례 텍스트 포맷"""
@@ -578,48 +588,51 @@ class BudgetCalendarTemplate:
         self.prs.save(filename)
 
 
-# ============================================
-# 사용 예시
-# ============================================
+def main(argv=None, output_dir=Path(__file__).resolve().parent / "outputs" / "generated"):
+    """지정한 연도(생략하면 올해)의 12개월 PPT를 만든다."""
+    # 실행 PC의 시간대와 관계없이 한국 시각으로 올해와 파일명을 정한다.
+    now = datetime.now(timezone(timedelta(hours=9)))
+    parser = argparse.ArgumentParser(description="재정집행일정 PPT 생성")
+    parser.add_argument("year", nargs="?", type=int, default=now.year, help="생성할 연도 (생략하면 올해)")
+    year = parser.parse_args(argv).year
+    if not 1900 <= year <= 9999:  # 웹과 같은 허용 범위
+        parser.error("연도는 1900~9999 사이여야 합니다.")
 
-if __name__ == "__main__":
     # 템플릿 생성
     template = BudgetCalendarTemplate()
-    
+
     # 방법 1: 자동 계산 (규정에 따라 자동으로 날짜 계산)
     print("=" * 60)
-    print("자동 계산 모드 - 규정에 따른 일정 생성")
+    print(f"자동 계산 모드 - {year}년 일정 생성")
     print("=" * 60)
-    
+
     for month in range(1, 13):
-        schedule = BudgetCalendarTemplate.calculate_schedule(2026, month)
+        schedule = BudgetCalendarTemplate.calculate_schedule(year, month)
+        weekday = "토요일" if BudgetCalendarTemplate.uses_saturday_rule(year, month) else "화요일"
         print(f"\n{month}월:")
-        print(f"  예산집행일 (둘째주/넷째주 화요일): {schedule['execution_days']}")
+        print(f"  예산집행일 (둘째/넷째 {weekday}): {schedule['execution_days']}")
         print(f"  결재일 (전주 금요일/토요일): {schedule['approval_days']}")
-        print(f"  운영위원회의 (마지막주 전주 일요일): {schedule['committee_day']}")
-        
+        print(f"  운영위원회의: {schedule['committee_day']}")
+
         template.create_calendar_slide(
-            year=2026,
+            year=year,
             month=month,
             auto_calculate=True  # 자동 계산
         )
-    
+
     # 방법 2: 수동 지정 (특정 날짜를 직접 지정하고 싶을 때)
     # template.create_calendar_slide(
-    #     year=2026,
+    #     year=year,
     #     month=1,
-    #     approval_days=[4, 18],
-    #     execution_days=[6, 20],
-    #     committee_day=26,
+    #     approval_days=[16, 17],
+    #     execution_days=[20],
+    #     committee_day=18,
     #     auto_calculate=False
     # )
-    
+
     # 저장
-    import time
-    timestamp = time.strftime("%Y%m%d_%H%M%S")
-    output_dir = Path(__file__).resolve().parent / "outputs" / "generated"
     output_dir.mkdir(parents=True, exist_ok=True)
-    output_file = output_dir / f"2026_Budget_Calendar_{timestamp}.pptx"
+    output_file = output_dir / f"{year}_Budget_Calendar_{now:%Y%m%d_%H%M%S}.pptx"
     template.save(output_file)
 
     print(f"\n{'=' * 60}")
@@ -627,3 +640,11 @@ if __name__ == "__main__":
     print(f"슬라이드 수: {len(template.prs.slides)}")
     print(f"저장 위치: {os.path.abspath(output_file)}")
     print(f"{'=' * 60}")
+
+
+# ============================================
+# 사용 예시
+# ============================================
+
+if __name__ == "__main__":
+    main()

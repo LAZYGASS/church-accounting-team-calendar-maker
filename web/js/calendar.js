@@ -228,6 +228,9 @@ function generateCalendar(year, month) {
                 // 결재일 (전주 금요일 칸에 표시, 금토 2칸에 걸침)
                 if (approvalDays.includes(day) && dayOfWeek === 5) {
                     eventBox = '<div class="event-box approval">결재일</div>';
+                } else if (approvalDays.includes(day) && dayOfWeek === 6 && !approvalDays.includes(day - 1)) {
+                    // 1일이 토요일이면 금요일이 지난달이라 토요일 한 칸에 표시한다.
+                    eventBox = '<div class="event-box approval single">결재일</div>';
                 }
 
                 // 운영위원회의

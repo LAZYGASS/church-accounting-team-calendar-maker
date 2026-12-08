@@ -24,14 +24,15 @@ pip install python-pptx
 
 프로젝트 루트에서 실행합니다. 새 PPT는 `outputs/generated/`에 저장됩니다.
 ```powershell
-python ppt_template_generator.py
+python ppt_template_generator.py        # 올해
+python ppt_template_generator.py 2027   # 연도 지정
 ```
 
 **실행 결과:**
 ```
-✅ PPT 생성 완료: 2026_Budget_Calendar_YYYYMMDD_HHMMSS.pptx
-📊 슬라이드 수: 12
-💾 저장 위치: C:\Users\jihyun sim\Desktop\church-accountingteam-calendar\outputs\generated\2026_Budget_Calendar_YYYYMMDD_HHMMSS.pptx
+PPT 생성 완료: <프로젝트 폴더>\outputs\generated\2027_Budget_Calendar_YYYYMMDD_HHMMSS.pptx
+슬라이드 수: 12
+저장 위치: <프로젝트 폴더>\outputs\generated\2027_Budget_Calendar_YYYYMMDD_HHMMSS.pptx
 ```
 
 파일이 프로젝트의 **`outputs/generated/` 폴더**에 생성됩니다! 📁
@@ -118,9 +119,9 @@ template = BudgetCalendarTemplate()
 template.create_calendar_slide(
     year=2026,
     month=1,
-    approval_days=[5, 19],
-    execution_days=[7, 21],
-    committee_day=26,
+    approval_days=[16, 17],   # 결재일 상자는 토요일 날짜가 있어야 표시됩니다
+    execution_days=[20],
+    committee_day=18,
     auto_calculate=False
 )
 template.save("특별일정.pptx")
@@ -131,8 +132,8 @@ template.save("특별일정.pptx")
 ## 🎯 실행 위치 확인
 
 ```powershell
-# 1. 폴더로 이동
-cd "C:\Users\jihyun sim\Desktop\church-accountingteam-calendar"
+# 1. 프로젝트 폴더(ppt_template_generator.py가 있는 곳)로 이동
+cd "<프로젝트 폴더>"
 
 # 2. 파일 확인
 dir
@@ -169,7 +170,7 @@ template.save(output)
 import os
 import subprocess
 
-filename = "2026_Budget_Calendar_YYYYMMDD_HHMMSS.pptx"
+filename = "특별일정.pptx"
 template.save(filename)
 
 # Windows에서 자동으로 열기
@@ -218,4 +219,4 @@ Get-ChildItem outputs/generated/*.pptx | Sort-Object LastWriteTime -Descending |
 ---
 
 **기본 실행 파일 저장 위치**: 프로젝트의 **`outputs/generated/`**
-**예**: `C:\Users\jihyun sim\Desktop\church-accountingteam-calendar\outputs\generated\2026_Budget_Calendar_YYYYMMDD_HHMMSS.pptx`
+**예**: `outputs\generated\2027_Budget_Calendar_YYYYMMDD_HHMMSS.pptx`

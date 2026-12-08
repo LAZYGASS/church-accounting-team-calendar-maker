@@ -6,7 +6,7 @@
 ├── assets/                원본 PPT와 참고 이미지
 ├── docs/                  사용·배포·협업 가이드와 기획·변경 문서
 ├── outputs/               보관 중인 생성 PPT
-├── scripts/               수동 날짜 확인·디버깅 보조 스크립트
+├── scripts/               수동 날짜 확인 보조 스크립트 (test_dates.py, test_schedule.py)
 ├── tests/                 자동 회귀 테스트
 ├── web/                   GitHub Pages 웹 앱
 │   ├── css/               스타일
