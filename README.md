@@ -57,7 +57,6 @@ https://lazygass.github.io/church-accounting-team-calendar-maker/
 | `assets/` | 원본 PPT 및 참고 이미지 |
 | `outputs/` | 기존에 보관한 생성 PPT |
 | `outputs/generated/` | 새로 생성되는 로컬 PPT (Git 제외) |
-| `scripts/` | 날짜 확인 보조 스크립트 |
 | `tests/` | 자동 회귀 테스트 |
 
 ## Python 실행
@@ -67,8 +66,6 @@ https://lazygass.github.io/church-accounting-team-calendar-maker/
 ```powershell
 python ppt_template_generator.py        # 올해
 python ppt_template_generator.py 2027   # 연도 지정
-python scripts/test_schedule.py
-python scripts/test_dates.py
 ```
 
 새 PPT는 실행 위치와 관계없이 프로젝트의 `outputs/generated/`에 저장됩니다.

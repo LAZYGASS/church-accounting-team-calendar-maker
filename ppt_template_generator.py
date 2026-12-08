@@ -8,7 +8,7 @@
 
 from pptx import Presentation
 from pptx.util import Inches, Pt
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.dml.color import RGBColor
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import nsdecls
@@ -213,10 +213,13 @@ class BudgetCalendarTemplate:
         
         # 텍스트
         textbox = slide.shapes.add_textbox(
-            Inches(7.49), Inches(0.39),
-            Inches(2.51), Inches(0.40)  # 슬라이드 오른쪽 끝(10in)을 넘지 않는 너비
+            Inches(7.49), header_box.top,
+            Inches(2.51), header_box.height  # 슬라이드 오른쪽 끝(10in)을 넘지 않는 너비
         )
         text_frame = textbox.text_frame
+        # 16pt 두 줄은 기본 상하 여백까지 두면 흰 상자보다 높아지므로 여백 없이 가운데에 둔다.
+        text_frame.margin_top = text_frame.margin_bottom = 0
+        text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
         text_frame.text = f"예산집행캘린더\n{str(year)[-2:]}.{month:02d}"
         
         for paragraph in text_frame.paragraphs:
@@ -372,7 +375,7 @@ class BudgetCalendarTemplate:
                                 run.font.name = self.FONT_BODY
                                 run.font.size = Pt(14)
                                 run.font.color.rgb = self.COLOR_BLACK
-                                run.font.highlight_color = self.COLOR_GOLD
+                                self._set_run_highlight(run, self._COLOR_GOLD_RGB)
                 
                 # 배경색 및 파란 테두리
                 self._set_cell_background(cell, self.COLOR_WHITE)
@@ -392,7 +395,7 @@ class BudgetCalendarTemplate:
         hex_color = f"{r:02X}{g:02X}{b:02X}"
 
         # 테두리 설정 함수
-        def add_border(border_name):
+        def add_border(position, border_name):
             # 기존 테두리 제거
             for child in list(tcPr):
                 if child.tag.endswith(border_name):
@@ -415,13 +418,23 @@ class BudgetCalendarTemplate:
             prstDash.set('val', 'solid')
             ln.append(prstDash)
 
-            tcPr.append(ln)
+            # 테두리는 배경 채우기보다 앞에 있어야 한다. 뒤에 붙이면 PowerPoint가 무시한다.
+            tcPr.insert(position, ln)
 
-        # 모든 방향 테두리 추가
-        add_border('lnL')  # 왼쪽
-        add_border('lnR')  # 오른쪽
-        add_border('lnT')  # 위
-        add_border('lnB')  # 아래
+        # 모든 방향 테두리 추가 (규격 순서: 왼쪽, 오른쪽, 위, 아래)
+        for position, border_name in enumerate(('lnL', 'lnR', 'lnT', 'lnB')):
+            add_border(position, border_name)
+
+    def _set_run_highlight(self, run, color_rgb):
+        """글자 강조색 설정 (python-pptx에 해당 속성이 없어 XML을 직접 쓴다)"""
+        highlight = OxmlElement('a:highlight')
+        color = OxmlElement('a:srgbClr')
+        color.set('val', str(RGBColor(*color_rgb)))
+        highlight.append(color)
+        # 글꼴 요소보다 앞에 넣어야 PowerPoint가 인식한다.
+        run._r.get_or_add_rPr().insert_element_before(
+            highlight, 'a:uLnTx', 'a:uLn', 'a:uFillTx', 'a:uFill', 'a:latin', 'a:ea',
+            'a:cs', 'a:sym', 'a:hlinkClick', 'a:hlinkMouseOver', 'a:rtl', 'a:extLst')
     
     def _add_legend(self, slide, year, month, approval_days, execution_positions, approval_positions):
         """범례 추가 - 집행일, 결재일 날짜 밑에 배치"""
@@ -504,6 +517,8 @@ class BudgetCalendarTemplate:
                 desc_run.font.size = Pt(14)  # 운영위원회와 같은 크기
                 desc_run.font.color.rgb = self.COLOR_BLACK
                 desc_run.font.bold = True
+                # 여러 칸에 걸친 문구를 표 테두리가 가로지르지 않도록 원본·웹처럼 노란 강조를 깐다.
+                self._set_run_highlight(desc_run, (255, 235, 59))
 
         # 각 결재일 아래에 "결재일" 박스 추가 (금토 2칸에 걸침)
         if approval_positions:

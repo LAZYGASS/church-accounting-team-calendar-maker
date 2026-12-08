@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from pptx import Presentation
+from pptx.util import Inches
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ppt_template_generator import BudgetCalendarTemplate, main
@@ -62,6 +63,28 @@ class CalendarTableTests(unittest.TestCase):
                         self.assertTrue(note.text_frame.text.endswith('->'))
                     else:
                         self.assertGreater(note.left, box.left + box.width)
+
+    def test_formatting_is_readable_by_powerpoint(self):
+        # PowerPoint는 XML 요소 순서가 틀린 서식을 조용히 무시하므로 순서까지 확인한다.
+        slide = BudgetCalendarTemplate().create_calendar_slide(2027, 5)
+        table = next(shape.table for shape in slide.shapes if shape.has_table)
+        for row in table.rows:
+            for cell in row.cells:
+                tags = [child.tag.split('}')[1] for child in cell._tc.tcPr]
+                self.assertEqual(tags, ['lnL', 'lnR', 'lnT', 'lnB', 'solidFill'])
+
+        run = table.cell(5, 0).text_frame.paragraphs[1].runs[0]  # 2027-05-23 운영위원회
+        self.assertEqual([child.tag.split('}')[1] for child in run._r.rPr],
+                         ['solidFill', 'highlight', 'latin'])
+        self.assertEqual(run._r.rPr[1][0].get('val'), 'FFD700')
+
+        note = next(s for s in slide.shapes if s.has_text_frame and '결재 난 건' in s.text_frame.text)
+        self.assertEqual(note.text_frame.paragraphs[0].runs[0]._r.rPr[1].tag.split('}')[1], 'highlight')
+
+        header = next(s for s in slide.shapes
+                      if s.has_text_frame and s.text_frame.text.startswith('예산집행캘린더'))
+        self.assertEqual((header.top, header.height), (Inches(0.28), Inches(0.61)))
+        self.assertEqual((header.text_frame.margin_top, header.text_frame.margin_bottom), (0, 0))
 
     def test_footer_follows_monthly_rule(self):
         template = BudgetCalendarTemplate()
